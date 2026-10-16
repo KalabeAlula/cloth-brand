@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Full-size source fonts, kept locally; only the subset is committed
+.font-src/
+
+# local dev scratch
+.dev.log

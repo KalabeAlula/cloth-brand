@@ -1,26 +1,166 @@
-@import "tailwindcss";
+@import 'tailwindcss';
+@import '../components/tibeb/tibeb.css';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ------------------------------------------------------------------ *
+ * Design tokens — Tailwind v4 CSS-first. `@theme` emits each of these
+ * as a real custom property on :root AND generates the matching
+ * utilities, so `--color-ochre` is reachable as `text-ochre` from JSX
+ * and as `var(--color-ochre)` from tibeb.css. One source of truth.
+ * ------------------------------------------------------------------ */
+
+@theme {
+  /* Ink on teff-coloured paper. Never pure white, never pure black —
+     the off-white is what makes the ochre and the woven bands read
+     as cloth rather than as a UI. */
+  --color-ink: #12100e;
+  --color-ink-70: #4a453d;
+  --color-ink-40: #8b8578;
+  --color-teff: #f2ede3;
+  --color-teff-2: #e7e0d2;
+  --color-teff-3: #d9d0bd;
+  --color-ochre: #c8912e;
+  --color-ochre-dark: #a5761f;
+  --color-tibeb: #1f5c43;
+  --color-berbere: #9e2b25;
+
+  --font-display: var(--font-archivo), 'Archivo', sans-serif;
+  --font-body: var(--font-inter), 'Inter', sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
+  /* Deliberately NOT declared here. `--font-ethiopic` is owned by next/font/local
+     (styles/fonts.ts), which writes the real value — `"ethiopic",
+     "ethiopic Fallback", Arial, sans-serif` — onto <html>. Re-declaring it as
+     `--font-ethiopic: var(--font-ethiopic), …` is a *self-reference*: per CSSVariables-1 a
+     custom property that references itself is invalid at computed-value time, so it resolves
+     to the guaranteed-invalid value and every `font-family: var(--font-ethiopic)` below
+     silently falls back to the browser default. The Amharic subset would then never load and
+     the metric-override CLS guarantee would be gone — with no error anywhere. It also put a
+     literal 'Noto Sans Ethiopic' between the family and its fallback face, which is the exact
+     thing docs/fonts.md warns against. `.font-ethiopic` reads the variable directly. */
+
+  /* 1.264 modular scale, clamp()ed so the hero fills a phone without
+     a separate mobile stylesheet. */
+  --text-xs: clamp(0.72rem, 0.7rem + 0.1vw, 0.78rem);
+  --text-sm: clamp(0.82rem, 0.8rem + 0.1vw, 0.88rem);
+  --text-base: clamp(0.95rem, 0.92rem + 0.2vw, 1.05rem);
+  --text-lg: clamp(1.1rem, 1.05rem + 0.3vw, 1.28rem);
+  --text-xl: clamp(1.35rem, 1.25rem + 0.6vw, 1.75rem);
+  --text-2xl: clamp(1.7rem, 1.5rem + 1.1vw, 2.4rem);
+  --text-3xl: clamp(2.2rem, 1.8rem + 2.2vw, 3.6rem);
+  --text-hero: clamp(2.7rem, 2rem + 4vw, 5.5rem);
+
+  --radius-card: 3px;
+  --shadow-card:
+    0 1px 0 0 var(--color-teff-2), 0 2px 12px -6px rgba(18, 16, 14, 0.25);
+
+  --animate-marquee: marquee 32s linear infinite;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+/* One slot per word in a 5-word cycle: hold, lift in, hold, lift out.
+   Done in CSS so the landing page ships no JS for its headline animation. */
+@keyframes word-cycle {
+  0%,
+  3% {
+    opacity: 0;
+    transform: translateY(0.35em);
+  }
+  9%,
+  17% {
+    opacity: 1;
+    transform: none;
+  }
+  23%,
+  100% {
+    opacity: 0;
+    transform: translateY(-0.35em);
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+.word-slot {
+  animation: word-cycle 10s cubic-bezier(0.2, 0.7, 0.2, 1) infinite both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Only the first word is ever painted; the rest are taken out of the
+     flow's visual stack rather than left to flicker underneath. */
+  .word-slot:not(.word-slot--first) {
+    animation: none;
+    opacity: 0;
+  }
+  .word-slot--first {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@layer base {
+  html {
+    /* The bottom bar and the checkout rail both live near the fold on a
+       phone; the keyboard must not fight them for viewport space. */
+    text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--color-teff);
+    color: var(--color-ink);
+    font-family: var(--font-body);
+    font-size: var(--text-base);
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    font-weight: 900;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+    text-wrap: balance;
+  }
+
+  /* Prices, quantities, txRefs, order ids, size tokens, colour hexes.
+     Tabular figures are the point — they must not reflow as values change. */
+  .spec {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1;
+    letter-spacing: -0.01em;
+  }
+
+  /* Amharic. Own line-height because Ethiopic glyphs sit taller than
+     Latin ones and Archivo's 0.95 leading clips their ascenders. */
+  .font-ethiopic,
+  [lang='am'] {
+    font-family: var(--font-ethiopic);
+    line-height: 1.35;
+    letter-spacing: 0;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-ochre);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-ochre);
+    color: var(--color-ink);
+  }
+}
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
 }
