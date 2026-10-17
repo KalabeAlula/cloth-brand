@@ -77,6 +77,80 @@ export const getProducts = cache(
 )
 
 /**
+ * Fetch all products with their variants, optionally filtered by category.
+ */
+export const getProductsWithVariants = cache(
+  async (
+    categoryId?: number,
+    isActive: boolean = true,
+  ): Promise<ProductWithVariants[]> => {
+    const supabase = await createSupabaseServerClient()
+
+    let query = supabase
+      .from('products')
+      .select('*')
+      .order('created_at', { ascending: false })
+
+    if (categoryId !== undefined) {
+      query = query.eq('category_id', categoryId)
+    }
+
+    query = query.eq('is_active', isActive)
+
+    const { data: products, error } = await query
+
+    if (error || !products || products.length === 0) {
+      return []
+    }
+
+    // Fetch color mappings
+    const { data: colorMappings } = await supabase
+      .from('color_mappings')
+      .select('color_name, color_value')
+
+    const colorMap =
+      colorMappings?.reduce(
+        (acc, cm) => {
+          const hex = `#${(cm.color_value & 0x00ffffff).toString(16).padStart(6, '0')}`
+          acc[cm.color_name.toLowerCase()] = hex
+          return acc
+        },
+        {} as Record<string, string>,
+      ) ?? {}
+
+    // Fetch all variants for these products
+    const productIds = products.map((p) => p.id)
+    const { data: allVariants } = await supabase
+      .from('product_variants')
+      .select('*')
+      .in('product_id', productIds)
+
+    const variantsByProductId = (allVariants ?? []).reduce(
+      (acc, v) => {
+        if (!v.product_id) return acc
+        if (!acc[v.product_id]) acc[v.product_id] = []
+        acc[v.product_id].push({
+          id: v.id,
+          color: v.color,
+          size: v.size,
+          stockQuantity: v.stock_quantity,
+        })
+        return acc
+      },
+      {} as Record<
+        number,
+        Array<{ id: number; color: string; size: string; stockQuantity: number }>
+      >,
+    )
+
+    return products.map((p) => ({
+      ...normalizeProduct(p, colorMap),
+      variants: variantsByProductId[p.id] ?? [],
+    }))
+  },
+)
+
+/**
  * Fetch a single product by ID with all its variants.
  */
 export const getProductById = cache(async (id: number): Promise<ProductWithVariants | null> => {

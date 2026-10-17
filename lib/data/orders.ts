@@ -142,3 +142,39 @@ export const getUserOrdersWithItems = cache(
     })
   },
 )
+
+/**
+ * Fetch all orders across all users for admin management.
+ */
+export const getAllOrders = cache(async (): Promise<OrderWithItems[]> => {
+  const supabase = await createSupabaseServerClient()
+
+  const { data: orders, error } = await supabase
+    .from('orders')
+    .select(
+      `
+      *,
+      items:order_items(*)
+    `,
+    )
+    .order('order_date', { ascending: false })
+
+  if (error || !orders) {
+    if (error) console.error('[getAllOrders] Database error:', error)
+    return []
+  }
+
+  return orders.map((order) => {
+    const items = Array.isArray(order.items) ? order.items : []
+
+    return {
+      ...order,
+      items: items.map((item) => ({
+        ...item,
+        parsedColor: normalizeVariantColor(item.color),
+        parsedSize: item.size ?? 'N/A',
+      })),
+    }
+  })
+})
+

@@ -12,7 +12,11 @@ import { updateSession } from '@/lib/supabase/middleware'
  * the links that need moving and leaves the lowercase route untouched — no GoTrue hop on
  * `/products` to pay for it.
  */
-const CASE_FIXES = new Map([['/Products', '/products']])
+const CASE_FIXES = new Map([
+  ['/Products', '/products'],
+  ['/About', '/about'],
+  ['/Contact', '/contacts'],
+])
 
 export default async function middleware(request: NextRequest) {
   const destination = CASE_FIXES.get(request.nextUrl.pathname)
@@ -40,6 +44,8 @@ export const config = {
     '/account',
     '/account/:path*',
     '/Products',
+    '/About',
+    '/Contact',
     '/checkout',
     '/checkout/:path*',
     '/admin',

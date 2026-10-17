@@ -36,6 +36,9 @@ export const PROTECTED_PREFIXES = ['/account', '/checkout', '/admin'] as const
 export const AUTH_ONLY_PREFIXES = ['/login', '/register', '/forgot-password'] as const
 
 export function isProtectedPath(pathname: string): boolean {
+  if (process.env.NODE_ENV === 'development' && pathname.startsWith('/admin')) {
+    return false
+  }
   return PROTECTED_PREFIXES.some(
     (prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`),
   )

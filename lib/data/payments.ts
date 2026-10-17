@@ -27,3 +27,23 @@ export const getPayments = cache(async (userId: string): Promise<Payment[]> => {
 
   return payments ?? []
 })
+
+/**
+ * Fetch all payments across all users for admin transactions tab.
+ */
+export const getAllPayments = cache(async (): Promise<Payment[]> => {
+  const supabase = await createSupabaseServerClient()
+
+  const { data: payments, error } = await supabase
+    .from('payments')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (error) {
+    console.error('[getAllPayments] Database error:', error)
+    return []
+  }
+
+  return payments ?? []
+})
+
