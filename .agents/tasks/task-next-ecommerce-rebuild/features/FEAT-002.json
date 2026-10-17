@@ -1,0 +1,41 @@
+{
+  "id": "FEAT-002",
+  "type": "feat",
+  "description": "Build product catalog pages, configurator with logo upload, and Zustand store. Products list page (RSC). Product detail page with full configurator: color×size quantity grid with steppers, logo canvas with drag/resize (pointer events, zero renders during drag), D-pad keyboard fallback, logo upload with downscale to 512×512 PNG. Store logo position as 0..1 fractions. Zustand store for draft config state with slice subscriptions. This feature depends on FEAT-001 (data layer) but is independent of cart/checkout/payments.",
+  "status": "pending",
+  "steps": [
+    "Create app/(shop)/products/page.tsx as RSC calling getProducts(). Display product cards with image, name, price (Price component), available colors preview. Link to /products/[id].",
+    "Create store/configurator.ts Zustand store with slices: selectedProduct, variants (Map<color×size, quantity>), logo (file, position_x/y 0..1, width/height 0..1, uploadUrl). Use slice pattern for selective subscriptions to avoid re-rendering grid during logo drag.",
+    "Create components/configurator/Configurator.tsx client component shell. Accept product data as prop (fetched server-side). Initialize store on mount. Render ProductConfigureCard + VariantQuantityGrid + LogoCanvas.",
+    "Create components/configurator/ProductConfigureCard.tsx (React.memo). Display product image, name, description, price. Show selected variant count and subtotal.",
+    "Create components/configurator/VariantQuantityGrid.tsx. Map over product.availableColors × product.sizes. Render VariantQuantityRow per color (React.memo). Each row shows color swatch and size steppers.",
+    "Create components/configurator/VariantQuantityRow.tsx (React.memo with color prop). Subscribe only to store.variants for this color. Render Stepper per size with onPointerDown long-press repeat, optimistic updates.",
+    "Create components/configurator/logo-canvas/LogoCanvas.tsx. Use pointer events: onPointerDown with setPointerCapture, touch-action:none CSS. Drag: update ref values via rAF, setState only on pointerup (zero renders during drag). Resize handles on corners. Store position/size as 0..1 fractions. Width/height locked to aspect ratio.",
+    "Create components/configurator/logo-canvas/DpadFallback.tsx. Keyboard controls: arrow keys move logo, +/- resize. Show when pointer not detected or on focus.",
+    "Create lib/storage/logo-upload.ts. Accept File, draw to canvas, resize to 512×512 maintaining aspect, toBlob('image/png'), upload to Supabase Storage custom_logos bucket. Return { publicUrl, fileName }. Write row to custom_logos (user_id, public_url, file_name, is_paid=false, position_x/y/width/height from store).",
+    "Create app/(shop)/products/[id]/page.tsx as RSC. Fetch product with getProductById(params.id). Pass to <Configurator product={product} />. Show 'Add to Cart' button that reads store.variants, validates >0 items selected, calls addToCart server action per variant with uploaded logo_id if present.",
+    "Test pointer events drag: move logo around canvas, verify position updates only on pointerup, verify touch works. Test keyboard fallback. Test logo upload: select image, verify downscale to 512×512, verify Storage upload, verify custom_logos row written with 0..1 fractions. Test quantity steppers: click, long-press, verify store updates. Test add to cart with multiple variants + logo."
+  ],
+  "acceptance_criteria": [
+    "Products list page displays all active products with images and prices",
+    "Product detail configurator loads product data server-side",
+    "Logo canvas drag has zero React renders during pointer move (rAF + ref pattern)",
+    "Logo position stored as 0..1 fractions in custom_logos table",
+    "Logo upload downscales to 512×512 PNG before Storage upload",
+    "Quantity grid uses React.memo and Zustand slice subscriptions, no full-tree re-renders",
+    "Stepper long-press repeats increment/decrement smoothly",
+    "D-pad keyboard controls work for logo positioning",
+    "Add to Cart creates cart_items for each variant with quantity>0 and links uploaded logo",
+    "Touch events work identically to mouse events on logo canvas"
+  ],
+  "verification": [
+    "Run 'npm run dev', navigate to /products, verify list loads",
+    "Click a product, verify detail page loads with configurator",
+    "Open React DevTools Profiler, start recording, drag logo, stop — verify zero Configurator renders during drag",
+    "Upload logo, check Supabase Storage custom_logos bucket for 512×512 PNG",
+    "Check custom_logos table row: position_x, position_y, width, height are all 0..1 decimals",
+    "Select color Red, size M, quantity 3; select color Blue, size L, quantity 2; click Add to Cart; verify cart_items has 2 rows with correct product_variant_id and quantities"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

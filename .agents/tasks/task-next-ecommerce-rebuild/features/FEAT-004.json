@@ -1,0 +1,46 @@
+{
+  "id": "FEAT-004",
+  "type": "feat",
+  "description": "Implement Chapa payment integration (initialize, verify, webhook) and account pages (profile, payment history, order details). API routes for Chapa initialize/verify with secret in Authorization header, webhook with HMAC signature verification. Account pages protected by middleware, displaying user orders and payment history. This feature depends on FEAT-001 (data layer) and FEAT-003 (order creation) but is independent of products/configurator. Can be implemented in parallel with FEAT-002.",
+  "status": "pending",
+  "steps": [
+    "Create lib/payments/chapa.ts with initializePayment(amount, currency, email, firstName, lastName, txRef, callbackUrl) and verifyPayment(txRef) helper functions. Use env.server.ts CHAPA_SECRET_KEY and CHAPA_BASE_URL. Return { success, data?, error? }.",
+    "Create lib/env.server.ts if not exists. Import 'server-only'. Define Proxy for SUPABASE_SERVICE_ROLE_KEY, CHAPA_SECRET_KEY, CHAPA_BASE_URL, SMTP_* with lazy validation (throw on first property read if missing). Export requireSecret(name) that throws immediately for webhook use.",
+    "Create app/api/payments/chapa/initialize/route.ts POST handler. Read secret from Authorization: Bearer header (NOT query string). Validate header matches CHAPA_SECRET_KEY. Accept JSON body with amount, currency, email, first_name, last_name, tx_ref, callback_url. Call Chapa API POST /v1/transaction/initialize. Return { success, data: { checkout_url } } or { success: false, message }. Use timingSafeEqual for secret comparison with length guard.",
+    "Create app/api/payments/chapa/verify/[txRef]/route.ts GET handler. Read txRef from params. Call Chapa API GET /v1/transaction/verify/{txRef}. Return { success, data: { status, amount, ... } }. Used by PaymentPoller and admin verification. No auth required (txRef is the capability).",
+    "Create app/api/webhooks/chapa/route.ts POST handler. Read x-chapa-signature header. Compute HMAC-SHA512 of raw request body (before JSON.parse) with CHAPA_SECRET_KEY. Use timingSafeEqual to compare. If mismatch, return 401. Parse body, extract tx_ref, status, amount. Update orders and payments tables: set payment_status per paymentStatusAfterVerification(is_large_order, amount, total_price). Write payment_method, tele_birr_tx_ref if present. Return 200. Log all webhook calls.",
+    "Create app/(account)/layout.tsx. Call getUser() from Supabase server client. If no user, redirect('/login?next=/profile'). Wrap children with NavigationShell (reuse from (shop) layout).",
+    "Create app/(account)/profile/page.tsx RSC. Fetch user with getUser(). Display fullname, email, phone, address from user.user_metadata. Render ProfileForm client component for editing.",
+    "Create components/profile/ProfileForm.tsx. Use react-hook-form + zod. Fields: fullname, phone, address. On submit, call updateProfile server action (update user_metadata via supabase.auth.updateUser). Show success/error messages.",
+    "Create app/(account)/payment-history/page.tsx RSC. Fetch payments for user with getPayments(userId) ordering by created_at desc. Filter completed and partial. Render table with columns: order_number, amount, payment_method, status, created_at. Link to /orders/[id].",
+    "Create app/(account)/orders/[id]/page.tsx RSC. Fetch order with getOrderById(params.id). Verify order.user_id === current user (else 403). Display order details: order_date, status, payment_status, payment_method, shipping_address, total_price, charged_amount, remaining_balance. Map order_items showing name, color, size, quantity, price. If order has linked custom_logos, show logo preview image from public_url with position overlay (visual only, not interactive).",
+    "Create components/profile/OrdersList.tsx for rendering orders table on profile page. Show recent orders with status badges.",
+    "Create components/profile/OrderDetails.tsx for order detail display with payment info, items list, logo preview if present.",
+    "Test Chapa initialize: call POST /api/payments/chapa/initialize with Authorization header, verify returns checkout_url. Call without header, verify 401. Test verify: call GET /api/payments/chapa/verify/tx-test-123, verify returns payment data. Test webhook: POST /api/webhooks/chapa with valid signature, verify orders.payment_status updated. Test with invalid signature, verify 401. Test profile: edit fullname, verify user_metadata updates. Test payment history: create paid order, verify appears in list. Test order detail: click order in payment history, verify detail page shows all order info and items. Test large order in order detail: verify remaining_balance displayed."
+  ],
+  "acceptance_criteria": [
+    "Chapa initialize endpoint requires Authorization: Bearer secret header",
+    "Chapa verify endpoint returns payment status without requiring auth",
+    "Webhook verifies HMAC-SHA512 signature using raw body before JSON parse",
+    "Webhook uses timingSafeEqual with length guard for signature comparison",
+    "Webhook updates payment_status per paymentStatusAfterVerification logic (partial if large order, completed if full payment)",
+    "Profile page displays user metadata (fullname, email, phone, address)",
+    "Profile edit form updates user_metadata via Supabase auth.updateUser",
+    "Payment history page shows completed and partial payments with correct status",
+    "Order detail page shows all order info, items with colors/sizes, and logo preview if present",
+    "Order detail verifies user owns the order (else 403)",
+    "Large orders display remaining_balance on order detail page"
+  ],
+  "verification": [
+    "Run 'npm run dev', use curl or Postman to POST /api/payments/chapa/initialize with Authorization: Bearer {CHAPA_SECRET_KEY}, verify response has checkout_url",
+    "curl -H 'Authorization: Bearer wrong' POST /api/payments/chapa/initialize, verify 401",
+    "Use Chapa webhook simulator or curl to POST /api/webhooks/chapa with computed HMAC-SHA512 signature, verify 200 and orders.payment_status updated",
+    "POST webhook with wrong signature, verify 401",
+    "Sign in, navigate to /profile, verify user data displays, edit fullname, verify update persists",
+    "Navigate to /account/payment-history, verify paid orders list",
+    "Click an order, verify /orders/[id] loads with all order details, items, and logo preview",
+    "Create order with 51 items, verify order detail shows remaining_balance > 0"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

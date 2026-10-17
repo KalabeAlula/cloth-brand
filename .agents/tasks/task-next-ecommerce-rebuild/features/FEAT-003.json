@@ -1,0 +1,45 @@
+{
+  "id": "FEAT-003",
+  "type": "feat",
+  "description": "Build cart and checkout flow with Chapa and Telebirr payment methods. Cart page with useOptimistic updates, quantity steppers, totals display. Checkout page (auth-protected) with react-hook-form + zod, payment method picker (Chapa initialize vs Telebirr manual), CheckoutProgressRail with tibeb band progress prop. Success page with payment poller. Server actions for cart mutations and order creation. This feature depends on FEAT-001 (data layer, RPC, order-totals logic) and FEAT-002 (products/configurator for adding to cart).",
+  "status": "pending",
+  "steps": [
+    "Create app/(shop)/cart/page.tsx as RSC. Fetch cart with getCart(userId). If no user, show empty state with 'Sign in to save your cart'. Render CartForm client component with cart items.",
+    "Create components/cart/CartForm.tsx client component. Use useOptimistic for instant quantity updates. Map cart items, show product image/name/color/size, quantity Stepper, line total (Price component). Call updateQuantity/removeFromCart server actions, then router.refresh() with debounce (not per keystroke).",
+    "Create components/cart/CartSummary.tsx. Display subtotal, total items count. Show 'Proceed to Checkout' button (disabled if cart empty). If cart has logo, show 'Custom Logo: Yes' indicator.",
+    "Create lib/actions/cart.ts server actions: updateQuantity(cartItemId, quantity), removeFromCart(cartItemId). Validate quantity ≤ variant stock. Return { success, error? }. Use revalidatePath('/cart').",
+    "Create app/(shop)/checkout/page.tsx as RSC with auth guard: if (!user) redirect('/login?next=/checkout'). Fetch cart, compute totals with computeOrderTotals(lines, 'chapa'). Render CheckoutForm client component.",
+    "Create components/checkout/CheckoutForm.tsx with react-hook-form + zod. Fields: fullName, email (pre-filled from user), phone, shippingAddress. Use lib/auth/schemas.ts pattern for validation schema.",
+    "Create components/checkout/PaymentMethodPicker.tsx. Radio group: 'Chapa' (default) vs 'Telebirr Manual Transfer'. If Telebirr selected, show text input for tele_birr_tx_ref and instructions: 'Transfer to {NEXT_PUBLIC_TELEBIRR_NUMBER}, enter transaction reference'. Disable submit until tx ref entered. If Chapa, no extra fields.",
+    "Create components/checkout/CheckoutProgressRail.tsx. Use TibebBand with variant='rail' and progress prop (0..1). Pass progress from form: 0 initially, 0.33 when details valid, 0.66 when payment method selected, 1.0 on submit. Sets --tibeb-woven CSS var directly for visual feedback.",
+    "Create lib/actions/orders.ts createOrder server action. Validate checkout schema. Build items array from cart (product_id, product_variant_id, quantity). Call createOrderWithItems RPC wrapper with tx_ref (generate client-side as 'CWC-{timestamp}-{randomHex}'), email, full_name, shipping_address, payment_method, items, logo_id. On success: if Chapa, call Chapa initialize API and return checkout_url; if Telebirr, return { success, orderId, manual: true }. On stock shortfall (22023), return shortfalls. On other error, return error message.",
+    "Wire checkout form onSubmit: call createOrder action. If Chapa checkout_url returned, redirect to it (or open in new window). If Telebirr manual, redirect to /checkout/success?orderId={id}&manual=1. If stock error, show 'Insufficient stock' dialog with variant details. If validation error, show in form.",
+    "Create app/(shop)/checkout/success/page.tsx as RSC. Read orderId from searchParams. If manual=1, show 'Your order is pending manual verification. We will confirm once payment is received.' If Chapa order, render PaymentPoller client component.",
+    "Create components/checkout/PaymentPoller.tsx. Poll /api/payments/chapa/verify/[txRef] every 3s for up to 2 minutes. On status=completed, show success message and 'View Order' link. On timeout, show 'Payment verification taking longer than expected, check your email or contact us'. On verified, call clearCart server action.",
+    "Test cart: add items from configurator, verify cart page shows them. Update quantity via stepper, verify useOptimistic instant update then server refresh. Remove item, verify cart updates. Test checkout: fill form, verify progress rail advances. Select Chapa, submit, verify RPC called and Chapa initialize returns checkout_url (or mock in test mode). Select Telebirr, enter tx ref, submit, verify order created with payment_method=telebirr and manual flow shown. Test >50 unit order: verify charged_amount = subtotal/2, remaining_balance set, payment_status=partial. Test stock shortfall: order >stock quantity, verify 22023 error handled and shortfall details shown."
+  ],
+  "acceptance_criteria": [
+    "Cart page shows items with images, colors, sizes, quantities, prices",
+    "Cart updates use useOptimistic for instant feedback before server confirmation",
+    "Checkout requires authentication and redirects unauthenticated users to login",
+    "Checkout form validates with zod schema matching server-side validation",
+    "CheckoutProgressRail advances 0→0.33→0.66→1.0 as form progresses",
+    "Chapa payment initializes and redirects to checkout_url",
+    "Telebirr manual payment creates order with tele_birr_tx_ref and shows manual instructions",
+    "Orders >50 units compute as large order with 50% deposit charged, remaining_balance stored",
+    "Stock shortfall (22023) returns structured variant details and shows user-friendly error",
+    "Success page polls Chapa verify endpoint and shows result or timeout message",
+    "Cart clears after successful payment verification"
+  ],
+  "verification": [
+    "Run 'npm run dev', add items to cart from /products/[id], navigate to /cart, verify items display",
+    "Change quantity in cart, verify instant UI update then page refresh after action completes",
+    "Sign out, navigate to /checkout, verify redirect to /login?next=/checkout",
+    "Sign in, fill checkout form, select Chapa, submit, verify console shows Chapa initialize call (or mock response)",
+    "Fill checkout form, select Telebirr, enter 'TB-12345', submit, verify orders table has payment_method=telebirr and tele_birr_tx_ref=TB-12345",
+    "Create order with 51 items, verify orders.is_large_order=true, charged_amount=subtotal*0.5, remaining_balance=subtotal*0.5",
+    "Attempt to order 9999 of a product with stock_quantity=10, verify 22023 error and shortfall JSON detail returned"
+  ],
+  "blocked_reason": null,
+  "findings": ""
+}

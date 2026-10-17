@@ -1,0 +1,13 @@
+{
+  "task_id": "task-next-ecommerce-rebuild",
+  "task_description": "Rebuild Flutter e-commerce app as Next.js with Ethiopian 'Tibeb Heritage' design identity",
+  "status": "pending",
+  "feature_order": [
+    "FEAT-001",
+    "FEAT-002",
+    "FEAT-003",
+    "FEAT-004",
+    "FEAT-005"
+  ],
+  "blocked_reason": null
+}
