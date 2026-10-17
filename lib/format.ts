@@ -3,7 +3,9 @@
  * Matches currency_formatter.dart: 'Br ${amount.toStringAsFixed(2)}'
  * No thousands separator (Flutter app doesn't use one).
  */
-export function formatPrice(amount: number, _currency: 'ETB' = 'ETB'): string {
+export function formatPrice(amount: number, currency: 'ETB' = 'ETB'): string {
+  // Currency parameter for future expansion (currently only ETB supported)
+  void currency
   return `Br ${amount.toFixed(2)}`
 }
 

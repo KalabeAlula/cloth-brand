@@ -98,8 +98,11 @@ export async function addConfiguredToCart(
     variantId: number
     quantity: number
   }>,
-  _logoId?: string | null,
+  logoId?: string | null,
 ): Promise<{ success: boolean; error?: string; addedCount?: number }> {
+  // logoId parameter reserved for future order integration
+  void logoId
+  
   if (variants.length === 0) {
     return { success: false, error: 'No variants selected' }
   }
