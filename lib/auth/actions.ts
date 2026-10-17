@@ -163,3 +163,44 @@ export async function googleSignInAction(formData: FormData) {
 
   redirect(data.url)
 }
+
+/**
+ * Update user profile metadata.
+ * Called from ProfileForm to update full_name, phone, and address.
+ */
+export async function updateProfileAction(
+  _prev: FormResult | null,
+  formData: FormData,
+): Promise<FormResult> {
+  const fullName = formValue(formData, 'fullName')
+  const phone = formValue(formData, 'phone')
+  const address = formValue(formData, 'address')
+
+  if (!fullName || fullName.length < 2) {
+    return { fieldErrors: { fullName: 'Full name must be at least 2 characters' } }
+  }
+
+  const supabase = await createSupabaseServerClient()
+  const {
+    data: { user },
+  } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { formError: 'Not authenticated' }
+  }
+
+  const { error } = await supabase.auth.updateUser({
+    data: {
+      full_name: fullName,
+      phone,
+      address,
+    },
+  })
+
+  if (error) {
+    return { formError: error.message || 'Failed to update profile. Please try again.' }
+  }
+
+  revalidatePath(ROUTES.profile)
+  return { ok: true, notice: 'Profile updated successfully' }
+}

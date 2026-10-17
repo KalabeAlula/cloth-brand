@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { redirect } from 'next/navigation'
-import { Button, Card, CardTitle, Icon } from '@/components/ui'
+import { Button, Icon } from '@/components/ui'
 import { requireProfile } from '@/lib/supabase/server'
 import { signOutAction } from '@/lib/auth/actions'
 import { ROUTES } from '@/lib/routes'
+import { ProfileForm } from '@/components/profile/ProfileForm'
 
 export const metadata: Metadata = {
   title: 'Profile',
@@ -35,17 +36,7 @@ export default async function ProfilePage() {
   const { user } = session
   const meta = user.user_metadata
 
-  const fields = [
-    { label: 'Full Name', name: 'full_name', value: text(meta.full_name) },
-    { label: 'Email', name: 'email', value: user.email ?? '' },
-    { label: 'Phone', name: 'phone', value: text(meta.phone) },
-    { label: 'Address', name: 'address', value: text(meta.address), multiline: true },
-  ]
-
   return (
-    /* `Center` + `ConstrainedBox(maxWidth: 1200)`, then `Padding(all: isMobile ? 16 : 24)` where
-       isMobile is *content* width < 768 — inside a 1200 cap that is the same test as the viewport's,
-       so `md:` is exact here. */
     <div className="mx-auto w-full max-w-[1200px] p-4 md:p-6">
       <h1 className="font-display text-[28px] leading-[normal] font-bold text-on-surface md:text-4xl">
         My Profile
@@ -56,41 +47,12 @@ export default async function ProfilePage() {
 
       <div className="mt-8 flex flex-col gap-6 md:flex-row md:items-start">
         <div className="flex flex-col gap-6 md:flex-[3]">
-          <Card className="bg-grey-200 p-6 shadow-[var(--shadow-e1)]">
-            <div className="flex items-center justify-between">
-              <CardTitle as="h2">Personal Information</CardTitle>
-              {/* `IconButton(icon: Icon(Icons.edit, color: Colors.red[200]))` — 24px glyph in a 48px
-                  touch target, and it is inert until the save action exists. */}
-              <span className="flex h-12 w-12 items-center justify-center text-primary">
-                <Icon name="edit" />
-              </span>
-            </div>
-
-            <div className="mt-6 flex flex-col gap-4">
-              {fields.map((f) => (
-                <label key={f.label} className="flex flex-col gap-2">
-                  <span className="font-body text-sm text-on-surface">{f.label}</span>
-                  {f.multiline ? (
-                    <textarea
-                      readOnly
-                      rows={3}
-                      defaultValue={f.value}
-                      name={f.name}
-                      className="resize-none rounded-[var(--radius-control)] bg-surface px-3 py-3.5 font-body text-sm text-on-surface"
-                    />
-                  ) : (
-                    <input
-                      readOnly
-                      type="text"
-                      defaultValue={f.value}
-                      name={f.name}
-                      className="rounded-[var(--radius-control)] bg-surface px-3 py-3.5 font-body text-sm text-on-surface"
-                    />
-                  )}
-                </label>
-              ))}
-            </div>
-          </Card>
+          <ProfileForm
+            fullName={text(meta.full_name)}
+            email={user.email ?? ''}
+            phone={text(meta.phone)}
+            address={text(meta.address)}
+          />
         </div>
 
         <div className="flex flex-col gap-6 md:flex-[2]">
