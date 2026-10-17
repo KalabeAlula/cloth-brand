@@ -48,8 +48,16 @@ export function isAuthOnlyPath(pathname: string): boolean {
 }
 
 /**
- * Validate a `?next=` value before redirecting to it.
- *
+ * Collapse a Next `searchParams` value to a single string. `?next=/a&next=/b` arrives as an
+ * array, and passing that straight to `safeNextPath` would typecheck as `string | undefined`
+ * only because the union was never narrowed.
+ */
+export function searchValue(raw: string | string[] | undefined): string | undefined {
+  return Array.isArray(raw) ? raw[0] : raw
+}
+
+/**
+ * Validate a `?next=` value before redirecting to it. *
  * Without this, `?next=https://evil.example` or `?next=//evil.example` turns login into an open
  * redirect — the classic way to phish a token off a returning user. Absolute URLs, scheme-relative
  * URLs and anything containing a backslash (which browsers normalise into a host separator) are all
@@ -66,4 +74,34 @@ export function safeNextPath(raw: string | null | undefined): string {
     return ROUTES.home
   }
   return raw
+}
+
+/**
+ * Which nav entry is "current", copied from `TabsWeb._isActiveRoute`
+ * (`widgets/shared/custom_widget.dart:21-46`) and `NavigationShell._getSelectedIndex`
+ * (`widgets/navigation/navigation_shell.dart:42-67`) — they are the same rule.
+ *
+ * Strip the query, then exact match, then prefix match for everything except the home route.
+ * The home special-case matters: `''.startsWith('/')` is true for every path, so without it
+ * 'Home' would stay lit on `/about`.
+ */
+export function isRouteActive(pathname: string, route: string): boolean {
+  const path = pathname.split('?')[0]
+  if (path === route) return true
+  return route !== '/' && path.startsWith(route)
+}
+
+/**
+ * Routes that render without the mobile bottom bar. `router/route_paths.dart:49-53` lists
+ * payment history, order detail and checkout success as sub-pages — they are reached from
+ * inside another screen, so the bar would read as a way back to a place the user never left.
+ */
+export const SUB_PAGE_PREFIXES = [
+  ROUTES.paymentHistory,
+  '/account/orders',
+  ROUTES.checkoutSuccess,
+] as const
+
+export function isSubPagePath(pathname: string): boolean {
+  return SUB_PAGE_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))
 }

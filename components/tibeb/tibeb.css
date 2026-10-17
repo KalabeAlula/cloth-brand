@@ -20,6 +20,13 @@
   initial-value: 0%;
 }
 
+/* Everything below sits in `components` on purpose. An *unlayered* rule outranks
+   every Tailwind utility regardless of specificity, so a bare `.tibeb-band { width:
+   100% }` silently killed `w-8` on the mobile nav underline and `inset-x-*` on the
+   hero hem. Inside a layer that precedes `utilities`, these defaults apply unless a
+   call site overrides them — which is how the component was meant to work. */
+@layer components {
+
 .tibeb-band {
   --tibeb-pitch: 16px;
   --tibeb-height: 10px;
@@ -139,3 +146,5 @@
   cursor: nwse-resize;
   touch-action: none;
 }
+
+} /* end @layer components */

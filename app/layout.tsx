@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#F2EDE3',
+  themeColor: '#FFFFFF',
   width: 'device-width',
   initialScale: 1,
 }
@@ -21,14 +21,16 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={fontVariables}>
-      <body className="min-h-dvh bg-teff text-ink antialiased">
+      <body className="min-h-dvh bg-surface text-on-surface antialiased">
         <a
           href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-ink focus:px-3 focus:py-2 focus:text-teff"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-on-surface focus:px-3 focus:py-2 focus:text-surface"
         >
           Skip to content
         </a>
-        <main id="main">{children}</main>
+        {/* No <main> here: each route group supplies its own, wrapped in whatever
+            chrome that group has. See NavigationShell. */}
+        {children}
       </body>
     </html>
   )

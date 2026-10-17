@@ -57,20 +57,20 @@ export function Stepper({
   }
 
   const btn =
-    'h-11 w-11 shrink-0 font-display text-lg leading-none text-ink transition-colors ' +
-    'active:bg-ochre disabled:text-ink-40 disabled:bg-transparent'
+    'h-11 w-11 shrink-0 font-body text-lg leading-none text-on-surface transition-colors ' +
+    'active:bg-primary disabled:text-grey-500 disabled:bg-transparent'
 
   return (
     <div
       className={clsx(
-        'inline-flex items-stretch overflow-hidden rounded-[var(--radius-card)] border border-teff-3',
+        'inline-flex items-stretch overflow-hidden rounded-[var(--radius-control)] border border-grey-300',
         className,
       )}
     >
       <button
         type="button"
         aria-label={`Decrease ${label}`}
-        className={clsx(btn, 'bg-teff-2 disabled:bg-transparent')}
+        className={clsx(btn, 'bg-[#f5f5f5] disabled:bg-transparent')}
         disabled={value <= min}
         onPointerDown={start(-1)}
         onPointerUp={stop}
@@ -90,15 +90,15 @@ export function Stepper({
         inputMode="numeric"
         pattern="[0-9]*"
         className={clsx(
-          'spec h-11 w-14 border-x border-teff-3 bg-teff text-center text-base font-semibold',
-          'text-ink focus:outline-none focus:ring-2 focus:ring-inset focus:ring-ochre',
+          'spec h-11 w-14 border-x border-grey-300 bg-surface text-center text-base font-semibold',
+          'text-on-surface focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary',
         )}
       />
 
       <button
         type="button"
         aria-label={`Increase ${label}`}
-        className={clsx(btn, 'bg-teff-2 disabled:bg-transparent')}
+        className={clsx(btn, 'bg-[#f5f5f5] disabled:bg-transparent')}
         disabled={value >= max}
         onPointerDown={start(1)}
         onPointerUp={stop}

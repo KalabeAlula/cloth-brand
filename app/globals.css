@@ -1,30 +1,101 @@
 @import 'tailwindcss';
-@import '../components/tibeb/tibeb.css';
 
 /* ------------------------------------------------------------------ *
  * Design tokens — Tailwind v4 CSS-first. `@theme` emits each of these
  * as a real custom property on :root AND generates the matching
- * utilities, so `--color-ochre` is reachable as `text-ochre` from JSX
- * and as `var(--color-ochre)` from tibeb.css. One source of truth.
+ * utilities, so `--color-grey-600` is reachable as `text-grey-600` from
+ * JSX and as `var(--color-grey-600)` from anywhere else.
+ *
+ * Every value is the hex a Flutter `Colors.*` constant resolves to, and
+ * the comment names that constant, so any token can be checked against
+ * the Dart in one hop. There is no palette here that the Flutter app
+ * does not ship: `main.dart:422-435` sets four properties and nothing
+ * else — no textTheme, cardTheme, appBarTheme, dividerColor or
+ * inputDecorationTheme — so most of what looks like a design system in
+ * the old app is actually Material 2's built-in defaults showing
+ * through. Those defaults are encoded below rather than invented.
  * ------------------------------------------------------------------ */
 
 @theme {
-  /* Ink on teff-coloured paper. Never pure white, never pure black —
-     the off-white is what makes the ochre and the woven bands read
-     as cloth rather than as a UI. */
-  --color-ink: #12100e;
-  --color-ink-70: #4a453d;
-  --color-ink-40: #8b8578;
-  --color-teff: #f2ede3;
-  --color-teff-2: #e7e0d2;
-  --color-teff-3: #d9d0bd;
-  --color-ochre: #c8912e;
-  --color-ochre-dark: #a5761f;
-  --color-tibeb: #1f5c43;
-  --color-berbere: #9e2b25;
+  /* --- brand reds --------------------------------------------------- *
+   * `Colors.red` is a MaterialColor, so the app addresses it by swatch
+   * index and gets nine different reds. All nine are live. */
+  --color-primary: #ef9a9a; /* red[200] — theme primary; ~150 sites */
+  --color-primary-050: #ffebee; /* red[50] — error/success plates, service icon chips */
+  --color-primary-100: #ffcdd2; /* red[100] — 'failed' status chip */
+  --color-primary-300: #e57373; /* red[300] — hover/pressed, change-password error */
+  --color-primary-400: #ef5350; /* red[400] — active nav tab, bottom-nav cart badge */
+  --color-primary-700: #b71c1c; /* red[700] — forgot-password error text */
+  --color-primary-800: #c62828; /* red[800] — animated-word gradient stop 1 */
+  --color-accent: #ff8a80; /* redAccent[100] — auth submit fill, signup focus border */
+  --color-accent-700: #ff1744; /* redAccent[700] — signup error border */
+  --color-accent-plain: #ff4081; /* Colors.redAccent — signup error text */
+  --color-danger: #f44336; /* Colors.red — checkout errors, SnackBar */
+  --color-on-primary: #ffffff; /* colorScheme.onPrimary — ElevatedButton label when unset */
+  --color-error: #b00020; /* Material 2 light colorScheme.error — the colour under any field
+                             whose InputDecoration sets no errorStyle, which is all of them */
 
-  --font-display: var(--font-archivo), 'Archivo', sans-serif;
-  --font-body: var(--font-inter), 'Inter', sans-serif;
+  /* --- surfaces ----------------------------------------------------- */
+  --color-surface: #ffffff; /* colorScheme.surface — every scaffold and Card */
+  --color-on-surface: #000000; /* Colors.black — headings and body */
+
+  /* --- Material grey scale ------------------------------------------ *
+   * Named by swatch index rather than by role, because the app uses
+   * grey[200] as a card fill, grey[300] as a border, grey[600] as text
+   * and grey[900] as a card fill again. A role name would have to break
+   * to describe that. */
+  --color-grey-050: #fafafa; /* review page scaffold — the only non-white one */
+  --color-grey-100: #f5f5f5;
+  --color-grey-200: #eeeeee; /* profile card fill, landing nav border */
+  --color-grey-300: #e0e0e0; /* auth field borders, OR rules, Google button border */
+  --color-grey-400: #bdbdbd; /* about/contact subtitles, empty-state icons */
+  --color-grey-500: #9e9e9e; /* helper text, bare `Colors.grey` */
+  --color-grey-600: #757575; /* secondary text, unselected nav items, field labels */
+  --color-grey-700: #616161; /* signup labels, contact borders */
+  --color-grey-800: #424242; /* cart item text, dialog body */
+  --color-grey-850: #303030; /* contact form input fill */
+  --color-grey-900: #212121; /* cart items, contact form card — dark on a white app */
+
+  /* Translucent blacks: Flutter writes Colors.black87/54/45/26 and
+     black.withOpacity(n). Only the ones actually rendered are here. */
+  --color-black-87: rgba(0, 0, 0, 0.87);
+  --color-black-54: rgba(0, 0, 0, 0.54);
+  --color-black-45: rgba(0, 0, 0, 0.45);
+  --color-black-30: rgba(0, 0, 0, 0.3); /* hero pill fill — `black.withOpacity(0.3)` */
+  --color-black-26: rgba(0, 0, 0, 0.26);
+  --color-black-12: rgba(0, 0, 0, 0.12);
+  --color-white-70: rgba(255, 255, 255, 0.7);
+  --color-white-54: rgba(255, 255, 255, 0.54);
+  --color-white-50: rgba(255, 255, 255, 0.5); /* promo road lines — `white.withOpacity(0.5)` */
+  --color-white-30: rgba(255, 255, 255, 0.3);
+  --color-white-20: rgba(255, 255, 255, 0.2); /* hero pill border — `white.withOpacity(0.2)` */
+
+  /* One-off status colors, all of them real in the Dart. */
+  --color-success: #4caf50;
+  --color-success-050: #e8f5e9; /* green[50] — reset-password / forgot-password success plate */
+  --color-success-200: #a5d6a7;
+  --color-success-700: #388e3c;
+  --color-warning: #ffa000; /* amber[700] border */
+  --color-warning-050: #ffecb3; /* amber[100] */
+  --color-warning-900: #ff6f00; /* amber[900] text */
+  --color-star: #ffc107; /* amber — ratings */
+  --color-info: #2196f3; /* Colors.blue — checkout radios and processing spinner */
+
+  /* The only non-Material constant in the customer flow: a hardcoded
+     salmon used by the landing promo CTA and six times by its wave
+     painter, under comments that name five different colors. */
+  --color-salmon: #f28c82;
+
+  /* --- type ---------------------------------------------------------- *
+   * Four families, all live in the Dart via `google_fonts`. `--font-display`
+   * is Oswald because that is what auth, profile and the product screens
+   * title themselves with; the landing titles itself with Poppins instead
+   * and uses `--font-poppins` explicitly. See styles/fonts.ts for why the
+   * hero headline is Roboto despite asking for Poppins. */
+  --font-display: var(--font-oswald), 'Oswald', sans-serif;
+  --font-body: var(--font-roboto), 'Roboto', sans-serif;
+  --font-poppins: var(--font-poppins), 'Poppins', sans-serif;
+  --font-inter: var(--font-inter), 'Inter', sans-serif;
   --font-mono: ui-monospace, 'SFMono-Regular', 'Menlo', 'Consolas', monospace;
   /* Deliberately NOT declared here. `--font-ethiopic` is owned by next/font/local
      (styles/fonts.ts), which writes the real value — `"ethiopic",
@@ -33,72 +104,149 @@
      custom property that references itself is invalid at computed-value time, so it resolves
      to the guaranteed-invalid value and every `font-family: var(--font-ethiopic)` below
      silently falls back to the browser default. The Amharic subset would then never load and
-     the metric-override CLS guarantee would be gone — with no error anywhere. It also put a
-     literal 'Noto Sans Ethiopic' between the family and its fallback face, which is the exact
-     thing docs/fonts.md warns against. `.font-ethiopic` reads the variable directly. */
+     the metric-override CLS guarantee would be gone — with no error anywhere. */
 
-  /* 1.264 modular scale, clamp()ed so the hero fills a phone without
-     a separate mobile stylesheet. */
-  --text-xs: clamp(0.72rem, 0.7rem + 0.1vw, 0.78rem);
-  --text-sm: clamp(0.82rem, 0.8rem + 0.1vw, 0.88rem);
-  --text-base: clamp(0.95rem, 0.92rem + 0.2vw, 1.05rem);
-  --text-lg: clamp(1.1rem, 1.05rem + 0.3vw, 1.28rem);
-  --text-xl: clamp(1.35rem, 1.25rem + 0.6vw, 1.75rem);
-  --text-2xl: clamp(1.7rem, 1.5rem + 1.1vw, 2.4rem);
-  --text-3xl: clamp(2.2rem, 1.8rem + 2.2vw, 3.6rem);
-  --text-hero: clamp(2.7rem, 2rem + 4vw, 5.5rem);
+  /* Flutter sets `fontSize:` per widget and defines no type scale, so these are just the
+     literal pixel roles with a name. No clamp() anywhere: a 36px Oswald title is what the
+     app paints on a 320px phone too. Sizes the app uses but that do not fit a role —
+     15 (service card body), 40 (products hero), 64 (landing 'Wear Your' ≥600px) — are
+     written as arbitrary values at their call sites. */
+  --text-caption: 0.625rem; /* 10 — cart badge, 'Preview Only' */
+  --text-xs: 0.75rem; /* 12 — hints, unselected nav labels */
+  --text-sm: 0.875rem; /* 14 — Material's default TextStyle size, and every unset one */
+  --text-base: 1rem; /* 16 — body, buttons, field text */
+  --text-lg: 1.125rem; /* 18 — card headings, 'Select Colors' */
+  --text-xl: 1.25rem; /* 20 — 'About Us' card heading, nav wordmark */
+  --text-2xl: 1.5rem; /* 24 — 'Your Cart', 'Total' */
+  --text-3xl: 1.75rem; /* 28 — about/contact section titles */
+  --text-4xl: 2rem; /* 32 — 'Payment History', 'Our Services' */
+  --text-5xl: 2.25rem; /* 36 — auth page titles */
+  --text-6xl: 3rem; /* 48 — landing hero, 'Cheap. Fast. Better.' */
 
-  --radius-card: 3px;
-  --shadow-card:
-    0 1px 0 0 var(--color-teff-2), 0 2px 12px -6px rgba(18, 16, 14, 0.25);
+  /* Each size above needs its paired line-height or Tailwind's own default leaks in: redeclaring
+     `--text-3xl` overrides the 28px but leaves the built-in `--text-3xl--line-height: 2.25rem`
+     behind, which would put 36px of leading under a 28px title. Flutter resolves `height: null` to
+     the font's intrinsic metrics, and CSS `normal` is the same rule, so that is every one of these.
+     Paragraphs whose Dart really does set `height:` override it at the call site.
+     NB: for arbitrary sizes (`text-[48px]`) the call site must write `leading-[normal]`, not
+     `leading-normal` — Tailwind's own `leading-normal` utility is the number 1.5, not the CSS
+     keyword, and would put 72px of leading under a 48px headline. */
+  --text-caption--line-height: normal;
+  --text-xs--line-height: normal;
+  --text-sm--line-height: normal;
+  --text-base--line-height: normal;
+  --text-lg--line-height: normal;
+  --text-xl--line-height: normal;
+  --text-2xl--line-height: normal;
+  --text-3xl--line-height: normal;
+  --text-4xl--line-height: normal;
+  --text-5xl--line-height: normal;
+  --text-6xl--line-height: normal;
 
-  --animate-marquee: marquee 32s linear infinite;
+  /* Shape. Material's default Card radius is 12 and the app overrides it to 8 for every
+     input and rectangular button; 16 and 24 exist on the landing and service cards. */
+  --radius-control: 8px; /* OutlineInputBorder + ElevatedButton */
+  --radius-card: 12px; /* Card default, profile, product, payment */
+  --radius-card-lg: 16px; /* service cards, about tiles, contact form */
+
+  /* Material 2 elevation, which the app reaches for by number
+     (`elevation: 2`, `elevation: 5`) rather than by theme. */
+  --shadow-e1: 0 1px 3px 0 rgba(0, 0, 0, 0.12), 0 1px 2px 0 rgba(0, 0, 0, 0.24);
+  --shadow-e2: 0 1px 5px 0 rgba(0, 0, 0, 0.12), 0 2px 2px 0 rgba(0, 0, 0, 0.14),
+    0 3px 1px 0 rgba(0, 0, 0, 0.2);
+  --shadow-e4: 0 2px 4px -1px rgba(0, 0, 0, 0.12), 0 4px 5px 0 rgba(0, 0, 0, 0.14),
+    0 1px 10px 0 rgba(0, 0, 0, 0.2);
+  --shadow-e5: 0 2px 5px -1px rgba(0, 0, 0, 0.12), 0 5px 6px 0 rgba(0, 0, 0, 0.14),
+    0 1px 10px 0 rgba(0, 0, 0, 0.2);
+  --shadow-e8: 0 5px 5px -3px rgba(0, 0, 0, 0.2), 0 8px 10px 1px rgba(0, 0, 0, 0.14),
+    0 3px 14px 2px rgba(0, 0, 0, 0.12);
+
+  /* Breakpoints. Flutter's shell flips at 600 (`navigation_shell.dart:36`), which is not
+     one of Tailwind's, and under 600 there is no top bar at all — so this decision cannot
+     borrow `sm:`. 768 (`md:`) is where the nav tabs appear and 1024 (`lg:`) where the
+     wordy auth controls appear, both straight from `landing_nav_bar.dart:23-26`. */
+  --breakpoint-desk: 600px;
+  /* `about_page.dart:69` and `contact_page.dart` branch their whole layout at 900 — text beside the
+     image, or stacked above it — and none of `sm/md/lg` land there. 901px because the Dart test is
+     strictly `> 900`, so a 900px-wide viewport is the narrow branch. */
+  --breakpoint-wide: 901px;
 }
 
-/* One slot per word in a 5-word cycle: hold, lift in, hold, lift out.
-   Done in CSS so the landing page ships no JS for its headline animation. */
-@keyframes word-cycle {
+/* Flutter's AnimatedTextWidget paints its typed word through a ShaderMask whose two gradient stops
+   collapse to the same colour (see components/landing/AnimatedWord.tsx), so what actually pulses is
+   a flat fill: `lerp(red[800], red[200], (sin(v·2π)+1)/2)` over `AnimationController(duration: 5s)
+   .repeat()`. Sampled at eighths of the cycle, that is these nine stops, and `linear` between them
+   tracks the sine to within ~1/50th of the range. Keyframes rather than a rAF loop because the hero
+   would otherwise repaint forever on the main thread. */
+@keyframes word-pulse {
   0%,
-  3% {
-    opacity: 0;
-    transform: translateY(0.35em);
-  }
-  9%,
-  17% {
-    opacity: 1;
-    transform: none;
-  }
-  23%,
   100% {
-    opacity: 0;
-    transform: translateY(-0.35em);
+    color: #da6161;
+  }
+  12.5%,
+  37.5% {
+    color: #e98989;
+  }
+  25% {
+    color: #ef9a9a; /* red[200] — the sine's peak */
+  }
+  62.5%,
+  87.5% {
+    color: #cc3939;
+  }
+  75% {
+    color: #c62828; /* red[800] — the sine's trough */
   }
 }
 
-.word-slot {
-  animation: word-cycle 10s cubic-bezier(0.2, 0.7, 0.2, 1) infinite both;
+.word-pulse {
+  animation: word-pulse 5s linear infinite;
+  /* The Dart's textStyle colour is overwritten by the mask, so the animation owns the colour
+     entirely. This is the value used before the first frame and under reduced motion. */
+  color: #da6161;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* Only the first word is ever painted; the rest are taken out of the
-     flow's visual stack rather than left to flicker underneath. */
-  .word-slot:not(.word-slot--first) {
-    animation: none;
-    opacity: 0;
-  }
-  .word-slot--first {
-    animation: none;
-    opacity: 1;
-    transform: none;
-  }
-}
-
-@keyframes marquee {
-  from {
-    transform: translateX(0);
-  }
+/* `wave_painter.dart` drives one "car" segment along each path per frame over a 3 s repeating
+   controller. `pathLength=100` on the SVG normalises every path, so a 10/90 dash is a 10 % car and
+   sliding the dash offset by one full length is one traversal — the same motion, one compositor
+   property instead of per-frame path maths. */
+@keyframes promo-car {
   to {
-    transform: translateX(-50%);
+    stroke-dashoffset: -100;
+  }
+}
+
+.promo-car {
+  animation: promo-car 3s linear infinite;
+}
+
+/* `isForward` is `Random(i).nextBool()` in the painter, so roughly half the cars run backwards. */
+.promo-car--rev {
+  animation-direction: reverse;
+}
+
+/* Both animated selectors, in one guard, declared last on purpose. `@media` adds no specificity, so
+   `.word-pulse` inside it ties the rules above at (0,1,0) — and equal specificity resolves by source
+   order. Written above them, this guard loses and the animations keep running anyway. */
+@media (prefers-reduced-motion: reduce) {
+  .word-pulse,
+  .promo-car {
+    animation: none;
+  }
+}
+
+/* `about_page.dart` gives each figure a height on *both* sides of its 900px branch — 550/300 for the
+   team image, 400/250 for the other three. Two numbers per element cannot come from a static class
+   name, so the call site sets both as custom properties and this picks one. 901px is
+   `--breakpoint-wide`, repeated by hand because a media query feature value cannot read a custom
+   property. */
+.about-figure {
+  height: var(--narrow-h);
+}
+
+@media (min-width: 901px) {
+  .about-figure {
+    height: var(--wide-h);
   }
 }
 
@@ -109,25 +257,24 @@
     text-size-adjust: 100%;
   }
 
+  /* Material 2's default text style is 14px Roboto at black87. The app overrides the
+     color to pure `Colors.black` constantly but rarely the size, so 14px is the floor
+     for every `Text` that sets no `fontSize:`. */
   body {
-    background-color: var(--color-teff);
-    color: var(--color-ink);
+    background-color: var(--color-surface);
+    color: var(--color-on-surface);
     font-family: var(--font-body);
-    font-size: var(--text-base);
-    line-height: 1.55;
+    font-size: var(--text-sm);
+    line-height: 1.4;
     -webkit-font-smoothing: antialiased;
   }
 
-  h1,
-  h2,
-  h3,
-  h4 {
-    font-family: var(--font-display);
-    font-weight: 900;
-    letter-spacing: -0.03em;
-    line-height: 0.95;
-    text-wrap: balance;
-  }
+  /* No heading rules on purpose. Flutter has no `textTheme`, so every title in the app
+     is an explicit `Text(...)` with its own family, size and weight — Oswald 500 on the
+     auth screens, Oswald 700 on profile, Poppins 700 on the landing, plain default
+     Roboto on reviews. A global `h1` rule would be wrong for three of those four, so the
+     call site owns it and these tags only get the browser's family/weight reset undone
+     by `font-*` utilities. */
 
   /* Prices, quantities, txRefs, order ids, size tokens, colour hexes.
      Tabular figures are the point — they must not reflow as values change. */
@@ -139,7 +286,7 @@
   }
 
   /* Amharic. Own line-height because Ethiopic glyphs sit taller than
-     Latin ones and Archivo's 0.95 leading clips their ascenders. */
+     Latin ones and Oswald's 1.2 leading clips their ascenders. */
   .font-ethiopic,
   [lang='am'] {
     font-family: var(--font-ethiopic);
@@ -147,14 +294,17 @@
     letter-spacing: 0;
   }
 
+  /* Material 2 draws a focus ring on nothing by default — keyboard users get the ink
+     splash instead. Web needs an affordance Flutter does not provide, so this is a
+     deliberate divergence rather than a reproduction. */
   :focus-visible {
-    outline: 2px solid var(--color-ochre);
+    outline: 2px solid var(--color-primary);
     outline-offset: 2px;
   }
 
   ::selection {
-    background: var(--color-ochre);
-    color: var(--color-ink);
+    background: var(--color-primary);
+    color: var(--color-on-surface);
   }
 }
 

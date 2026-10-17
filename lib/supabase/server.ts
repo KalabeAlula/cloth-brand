@@ -7,6 +7,7 @@
  * Costs one extra round-trip per render — React `cache()` in `lib/data` collapses the duplicates.
  */
 import 'server-only'
+import { cache } from 'react'
 import { cookies } from 'next/headers'
 import { createServerClient } from '@supabase/ssr'
 import type { Database } from '@/lib/db/types'
@@ -40,14 +41,21 @@ export async function createSupabaseServerClient() {
   )
 }
 
-/** Current user, verified against GoTrue. `null` when signed out or the token is dead. */
-export async function getVerifiedUser() {
+/**
+ * Current user, verified against GoTrue. `null` when signed out or the token is dead.
+ *
+ * Wrapped in React's `cache()` because a single request routinely wants it twice — the
+ * `(account)` layout needs the display name for the nav, and the page underneath it needs the
+ * row. `cache()` dedupes by argument within one request, so the second caller gets the first
+ * caller's promise instead of a second GoTrue hop.
+ */
+export const getVerifiedUser = cache(async () => {
   const supabase = await createSupabaseServerClient()
   const {
     data: { user },
   } = await supabase.auth.getUser()
   return user
-}
+})
 
 /**
  * `public.users` is the profile row, and it can legitimately be missing (signup interrupted, or a
