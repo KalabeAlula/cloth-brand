@@ -1,6 +1,6 @@
 'use client'
 
-import { useOptimistic, useTransition, useRef, useCallback } from 'react'
+import { useOptimistic, useTransition, useRef, useCallback, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import Image from 'next/image'
 import { type CartItemWithProduct } from '@/lib/data/cart'
@@ -33,6 +33,13 @@ export function CartForm({ initialItems }: { initialItems: CartItemWithProduct[]
   const [optimisticItems, updateOptimisticItems] = useOptimistic(initialItems, reducer)
   const [isPending, startTransition] = useTransition()
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
+
+  // Cleanup: cancel debounce timer on unmount
+  useEffect(() => {
+    return () => {
+      if (debounceTimer.current) clearTimeout(debounceTimer.current)
+    }
+  }, [])
 
   const handleQuantityChange = useCallback(
     (cartItemId: number, quantity: number) => {

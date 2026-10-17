@@ -41,14 +41,30 @@ export function PaymentPoller({ orderId, txRef }: Props) {
 
       if (data.status === 'success') {
         setStatus('success')
-        // Clear cart after successful payment
-        await clearCartAction()
-        router.refresh()
+        setErrorMessage(null) // Clear any stale error messages
+        
+        // Fetch the order to verify it exists and payment is confirmed
+        const orderResponse = await fetch(`/api/orders/${orderId}`)
+        if (!orderResponse.ok) {
+          setStatus('error')
+          setErrorMessage('Failed to verify order')
+          return
+        }
+        
+        const order = await orderResponse.json()
+        if (order.payment_status === 'completed' || order.payment_status === 'partial') {
+          // Clear cart only after confirming order exists and payment is valid
+          await clearCartAction()
+          router.refresh()
+        } else {
+          setStatus('error')
+          setErrorMessage('Payment not confirmed in order')
+        }
       }
     } catch (err) {
       setErrorMessage(err instanceof Error ? err.message : 'An error occurred')
     }
-  }, [txRef, router])
+  }, [txRef, orderId, router])
 
   useEffect(() => {
     if (status !== 'polling') return

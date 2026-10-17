@@ -56,6 +56,13 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     console.error('[POST /api/reviews] Error:', error)
+    // Handle unique constraint violation (23505)
+    if (error.code === '23505' || error.message.includes('duplicate')) {
+      return NextResponse.json(
+        { success: false, message: 'You have already reviewed this product' },
+        { status: 400 },
+      )
+    }
     return NextResponse.json(
       { success: false, message: 'Failed to submit review' },
       { status: 500 },

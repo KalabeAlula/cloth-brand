@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { requireProfile } from '@/lib/supabase/server'
 import { getPayments } from '@/lib/data/payments'
 import { ROUTES } from '@/lib/routes'
+import { formatDate } from '@/lib/format'
 
 export const metadata: Metadata = {
   title: 'Payment History',
@@ -85,11 +86,7 @@ export default async function PaymentHistoryPage() {
                     </span>
                   </td>
                   <td className="p-4 font-body text-sm text-grey-700">
-                    {new Date(payment.created_at).toLocaleDateString('en-US', {
-                      year: 'numeric',
-                      month: 'short',
-                      day: 'numeric',
-                    })}
+                    {formatDate(payment.created_at)}
                   </td>
                   <td className="p-4">
                     <Link

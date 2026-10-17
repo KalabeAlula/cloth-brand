@@ -3,6 +3,7 @@ import { redirect, notFound } from 'next/navigation'
 import { requireProfile } from '@/lib/supabase/server'
 import { getOrderById } from '@/lib/data/orders'
 import { ROUTES } from '@/lib/routes'
+import { formatDate } from '@/lib/format'
 
 export const metadata: Metadata = {
   title: 'Order Details',
@@ -49,11 +50,7 @@ export default async function OrderDetailPage({
     )
   }
 
-  const orderDate = new Date(order.order_date).toLocaleDateString('en-US', {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
+  const orderDate = formatDate(order.order_date)
 
   return (
     <div className="mx-auto w-full max-w-[1200px] p-4 md:p-6">

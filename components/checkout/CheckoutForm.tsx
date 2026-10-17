@@ -39,6 +39,10 @@ export function CheckoutForm({ user, totals }: Props) {
   const [shortfalls, setShortfalls] = useState<
     Array<{ variant_id: number; requested: number; available: number }> | null
   >(null)
+  // Generate tx_ref once on mount to ensure stability across submit attempts
+  const [txRef] = useState(
+    () => `CWC-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  )
 
   const {
     register,
@@ -76,10 +80,7 @@ export function CheckoutForm({ user, totals }: Props) {
     setError(null)
     setShortfalls(null)
 
-    // Generate tx_ref
-    const txRef = `CWC-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-
-    // Build form data
+    // Build form data (use stable txRef from state)
     const formData = new FormData()
     formData.append('fullName', data.fullName)
     formData.append('email', data.email)
