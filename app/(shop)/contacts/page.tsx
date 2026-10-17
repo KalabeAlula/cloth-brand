@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { BrandIcon } from '@/components/ui'
 import { BUSINESS_HOURS, CONTACT, SOCIAL_LINKS } from '@/lib/contact'
+import { ContactForm } from '@/components/contact/ContactForm'
 
 export const metadata: Metadata = {
   title: 'Contact',
@@ -73,6 +74,10 @@ export default function ContactsPage() {
                 {`Phone: ${CONTACT.phoneLabel}`}
               </a>
             </p>
+          </div>
+
+          <div className="w-full @min-[901px]:flex-1">
+            <ContactForm />
           </div>
         </div>
       </div>
