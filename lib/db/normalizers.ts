@@ -13,7 +13,17 @@ export function parseSizes(raw: unknown): string[] {
   if (typeof raw === 'string') {
     const value = raw.trim()
     if (!value) return []
+    // Handle JSON array shape: ["S","M","L"]
     if (value.startsWith('[') && value.endsWith(']')) {
+      try {
+        const parsed = JSON.parse(value)
+        if (Array.isArray(parsed)) {
+          return parsed.map((s) => String(s).trim()).filter(Boolean)
+        }
+      } catch {
+        // Fall through to manual parsing
+      }
+      // Manual parsing for [S,M,L] without quotes
       return value
         .slice(1, -1)
         .split(',')

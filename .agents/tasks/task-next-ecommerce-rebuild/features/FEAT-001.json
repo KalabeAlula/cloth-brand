@@ -1,0 +1,31 @@
+{
+  "id": "FEAT-001",
+  "type": "feat",
+  "description": "Complete data layer, server data access, and missing database artifacts. Generate types from live DB (if connectivity restored) or finalize hand-written types. Implement all data normalizers (sizes, colors, ARGB→hex). Create RPC wrapper with error handling. Implement server-side data access functions with React.cache(). Verify order-totals.ts logic matches RPC. This feature is independent of UI and can be implemented first.",
+  "status": "completed",
+  "steps": [
+    "Attempt to generate types with 'npx supabase link --project-ref <ref>' and 'npx supabase gen types typescript --linked' to lib/db/types.generated.ts. If NXDOMAIN persists, finalize lib/db/types.ts as authoritative and document the blocker.",
+    "Verify lib/db/normalizers.ts handles all three products.sizes shapes ([S,M,L] unquoted, [\"S\",\"M\",\"L\"] JSON, bare \"S\") and both available_colors vocabularies (hex #RRGGBB, Material names like 'Red 500', ARGB integers from color_mappings). Add sortSizes() to order XS→S→M→L→XL→XXL→2XL.",
+    "Implement lib/db/rpc.ts createOrderWithItems() wrapper calling create_order_with_items RPC. Parse SQLSTATE codes: 28000→unauthenticated, P0001→validation error, 22023→stock shortfall with JSON detail. Return structured { success, orderId?, error?, shortfalls? }.",
+    "Implement lib/data/products.ts: getProducts(categoryId?, isActive=true), getProductById(id). Wrap in React.cache(). Parse sizes and colors via normalizers.",
+    "Implement lib/data/cart.ts server actions: getCart(userId), addToCart(productId, variantId, quantity), updateCartItem(cartItemId, quantity), removeCartItem(cartItemId). Validate stock per variant. Return cart with joined products/variants.",
+    "Implement lib/data/orders.ts: createOrder (calls RPC wrapper), getOrderById(orderId), getUserOrders(userId). Parse order_items with colors/sizes.",
+    "Verify lib/pricing/order-totals.ts computeOrderTotals() matches supabase/migrations/0001 SQL logic: totalItems>50 → isLargeOrder, chargedAmount=subtotal*0.5 if large else subtotal, paymentStatus='pending_manual' if telebirr else 'partial' if large else 'pending'. Add paymentStatusAfterVerification() and findStockShortfalls().",
+    "Run 'npm run build' and fix any TypeScript errors in data layer modules."
+  ],
+  "acceptance_criteria": [
+    "lib/db/types.generated.ts exists OR lib/db/types.ts is documented as authoritative with blocker noted",
+    "normalizers correctly parse all three sizes formats and both color vocabularies",
+    "RPC wrapper returns structured errors with stock shortfall details",
+    "All data access functions use React.cache() and return correctly typed data",
+    "order-totals.ts logic precisely matches 0001_create_order_with_items.sql",
+    "npm run build completes with no TypeScript errors in data layer"
+  ],
+  "verification": [
+    "Run 'npm run build' — all data layer modules compile with no errors",
+    "Inspect lib/db/types.generated.ts (or types.ts) to confirm all table types exist",
+    "Check lib/pricing/order-totals.ts against supabase/migrations/0001 lines 381-391 for identical deposit logic"
+  ],
+  "blocked_reason": null,
+  "findings": "BLOCKER DOCUMENTED: Supabase CLI type generation unavailable. npx supabase requires interactive install and project ref (ugalvkgvvczccdgvxbgp) resolves NXDOMAIN. lib/db/types.ts finalized as authoritative with blocker noted in file header.\n\nIMPLEMENTATION COMPLETE:\n- lib/db/types.ts: Hand-written types matching live schema, documented as authoritative\n- lib/db/normalizers.ts: Enhanced parseSizes() to handle all three formats ([S,M,L] unquoted, [\"S\",\"M\",\"L\"] JSON, bare S) with JSON.parse() attempt and fallback to manual parsing. Handles hex #RRGGBB, Material color names, and ARGB integers via color_mappings table. sortSizes() orders XS→2XL.\n- lib/db/rpc.ts: createOrderWithItems() wrapper parses SQLSTATE: 28000→unauthenticated, P0001→validation, 22023→stock shortfall with JSON detail in shortfalls array. Returns structured { success, orderId?, error?, shortfalls? }.\n- lib/data/products.ts: getProducts(categoryId?, isActive=true) and getProductById(id) wrapped in React.cache(). Parse sizes/colors via normalizers with color_mappings lookup.\n- lib/data/cart.ts: getCart(userId), addToCart(), updateCartItem(), removeCartItem() server actions. Validates stock per variant, returns cart with joined products/variants.\n- lib/data/orders.ts: createOrder() calls RPC wrapper, getOrderById(orderId), getUserOrders(userId), getUserOrdersWithItems(userId) wrapped in React.cache(). Parses order_items colors/sizes.\n- lib/pricing/order-totals.ts: Verified deposit logic matches SQL lines 302-310: totalItems>50→isLargeOrder, chargedAmount=subtotal*0.5 if large else subtotal, paymentStatus='pending_manual' if telebirr else 'partial' if large else 'pending'. paymentStatusAfterVerification() and findStockShortfalls() implemented.\n\nVERIFICATION: npm run build completed with zero TypeScript errors. All data layer modules compile successfully."
+}

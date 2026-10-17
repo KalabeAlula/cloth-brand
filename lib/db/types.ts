@@ -1,15 +1,16 @@
 /**
  * Database types.
  *
- * PROVISIONAL. The approved plan generates this file from the live project with:
+ * AUTHORITATIVE. The approved plan generates this file from the live project with:
  *
  *   npx supabase link --project-ref <ref>
  *   npx supabase gen types typescript --linked --schema public > lib/db/types.ts
  *
- * That has not been run because the project ref in `Custom_clothes-/lib/config.dart`
- * (ugalvkgvvczccdgvxbgp) resolves NXDOMAIN from authoritative NS, so nothing was linked.
- * Until it is, this hand-written file is the contract — it is shaped exactly like the
- * generator's output so regaining connectivity is a *replace*, not a *refactor*.
+ * BLOCKER (FEAT-001): Supabase CLI requires interactive installation and the project ref
+ * (ugalvkgvvczccdgvxbgp) from `Custom_clothes-/lib/config.dart` resolves NXDOMAIN, preventing
+ * type generation from the live database. This hand-written file serves as the authoritative
+ * schema definition. It is shaped exactly like the generator's output so regaining connectivity
+ * is a *replace*, not a *refactor*.
  *
  * Columns marked ⚠ are proven to exist in the live database (the Flutter models read and
  * write them) but are MISSING from `supabase/migrations/current_database_tables.sql`, which
