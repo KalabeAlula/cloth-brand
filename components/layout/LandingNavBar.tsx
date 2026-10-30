@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useCallback } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import clsx from 'clsx'
 import { Icon } from '@/components/ui/icons'
-import { hasSessionCookie } from '@/lib/auth/session-cookie'
+import { getBrowserClient } from '@/lib/supabase/client'
 import { ROUTES, isRouteActive } from '@/lib/routes'
 
 /**
@@ -14,21 +14,9 @@ import { ROUTES, isRouteActive } from '@/lib/routes'
  *
  * Rendered by `NavigationShell` only at >=600px, which is the width `navigation_shell.dart:36`
  * flips on — below it there is no top bar at all and the bottom bar owns the navigation.
- *
- * Three separate widths are in play inside this one widget and all three are the Dart's, so the
- * layout is not the simple two-breakpoint thing it looks like:
- *
- *   600  shell decides top bar vs bottom bar          -> `desk:`
- *   768  nav tabs appear; below it the bar is a Column of one Row with no tabs
- *                                                     -> `md:`
- *   1024 'Login' text and the 'Sign Up' label appear; the tab gap goes 16 -> 32
- *                                                     -> `lg:`
- *
- * So a 700px window gets a top bar with a logo and two buttons and no way to reach Products.
- * That is what the Flutter app draws at 700px.
  */
 
-/** `landing_nav_bar.dart:104-112`, in order. No Cart and no Profile — those live in the bottom bar. */
+/** `landing_nav_bar.dart:104-112`, in order. */
 const TABS = [
   { href: ROUTES.home, label: 'Home' },
   { href: ROUTES.products, label: 'Products' },
@@ -38,33 +26,72 @@ const TABS = [
 ] as const
 
 export function LandingNavBar({
-  cartCount = 0,
-  fullName,
+  cartCount: initialCartCount = 0,
+  fullName: initialFullName,
+  isAdmin: initialIsAdmin = false,
+  initialSignedIn,
 }: {
   cartCount?: number
   fullName?: string
+  isAdmin?: boolean
+  initialSignedIn?: boolean
 }) {
   const pathname = usePathname()
-  const [signedIn, setSignedIn] = useState(false)
+  const [signedIn, setSignedIn] = useState(initialSignedIn ?? Boolean(initialFullName))
+  const [fullName, setFullName] = useState(initialFullName)
+  const [isAdmin, setIsAdmin] = useState(initialIsAdmin)
+  const [cartCount, setCartCount] = useState(initialCartCount)
 
-  useEffect(() => setSignedIn(hasSessionCookie()), [])
+  const fetchSession = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me', { cache: 'no-store' })
+      if (res.ok) {
+        const data = await res.json()
+        setSignedIn(Boolean(data.signedIn))
+        setFullName(data.fullName ?? undefined)
+        setIsAdmin(Boolean(data.isAdmin))
+        setCartCount(data.cartCount ?? 0)
+      }
+    } catch {
+      // Ignore network errors on polling
+    }
+  }, [])
+
+  useEffect(() => {
+    if (initialFullName !== undefined) setFullName(initialFullName)
+    if (initialIsAdmin !== undefined) setIsAdmin(initialIsAdmin)
+    if (initialSignedIn !== undefined) setSignedIn(initialSignedIn)
+    if (initialCartCount !== undefined) setCartCount(initialCartCount)
+  }, [initialFullName, initialIsAdmin, initialSignedIn, initialCartCount])
+
+  useEffect(() => {
+    fetchSession()
+  }, [fetchSession, pathname])
+
+  useEffect(() => {
+    try {
+      const supabase = getBrowserClient()
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange(() => {
+        fetchSession()
+      })
+      return () => {
+        subscription.unsubscribe()
+      }
+    } catch {
+      // In case client is unavailable
+    }
+  }, [fetchSession])
 
   return (
-    /* `border-t` not `border-b`: the Dart writes `Border(top: ...)` and the widget is used as a
-       header. The hairline therefore sits on the top edge of the bar, above the logo. Reproduced
-       because it is what the app paints, not what a header would normally do. */
     <header className="hidden border-t border-grey-200 bg-surface px-4 py-2 desk:block">
-      {/* <768 renders Column > Row(spaceBetween). >=768 renders the single Row with the Spacer
-          flex:1 / flex:3 pair that pushes the tab group left of centre. Same result in CSS:
-          the tabs are simply absent below md, and `justify-between` does the rest. */}
       <div className="flex items-center justify-between md:justify-start">
         <Link href={ROUTES.home} className="flex shrink-0 items-center gap-2 text-on-surface">
           <Image src="/logo-transparent.png" alt="" width={40} height={40} className="h-10 w-10" />
           <span className="font-body text-xl font-bold text-primary">CWC</span>
         </Link>
 
-        {/* `Spacer(flex: 1)` / `Spacer(flex: 3)` — the pair only exists in the >=768 branch, and
-            the 1:3 ratio is why the tab group sits left of centre rather than centred. */}
         <div className="hidden flex-1 md:block" />
 
         <nav
@@ -85,7 +112,12 @@ export function LandingNavBar({
 
         <div className="flex shrink-0 items-center">
           {signedIn ? (
-            <SignedInGroup cartCount={cartCount} fullName={fullName} />
+            <SignedInGroup
+              cartCount={cartCount}
+              fullName={fullName}
+              isAdmin={isAdmin}
+              pathname={pathname}
+            />
           ) : (
             <SignedOutGroup />
           )}
@@ -95,15 +127,6 @@ export function LandingNavBar({
   )
 }
 
-/**
- * `TabsWeb` from `widgets/shared/custom_widget.dart:52-110`.
- *
- * A TextButton with `minimumSize: Size.zero`, `tapTargetSize: shrinkWrap` and
- * `visualDensity: compact`, so it is far tighter than Material's usual 48px touch target; the
- * active state is 16px red[400] at weight w600 plus a 24x2px red[400] underline four pixels
- * below the text. Not red[200] — the tab group is the one place the app uses the 400 swatch for
- * text.
- */
 function NavTab({ href, label, active }: { href: string; label: string; active: boolean }) {
   return (
     <Link
@@ -123,16 +146,17 @@ function NavTab({ href, label, active }: { href: string; label: string; active: 
   )
 }
 
-/** 40x40 `IconButton` with `padding: EdgeInsets.zero` and the theme's red[200]. */
 function NavIconButton({
   href,
   icon,
   label,
+  active,
   children,
 }: {
   href: string
   icon: 'receipt_long' | 'shopping_cart' | 'person'
   label: string
+  active?: boolean
   children?: React.ReactNode
 }) {
   return (
@@ -140,7 +164,10 @@ function NavIconButton({
       href={href}
       aria-label={label}
       title={label}
-      className="relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-primary transition-colors hover:bg-grey-100"
+      className={clsx(
+        'relative flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-primary transition-colors',
+        active ? 'bg-grey-200' : 'hover:bg-grey-100',
+      )}
     >
       <Icon name={icon} className="h-6 w-6" />
       {children}
@@ -148,24 +175,62 @@ function NavIconButton({
   )
 }
 
-function SignedInGroup({ cartCount, fullName }: { cartCount: number; fullName?: string }) {
+function SignedInGroup({
+  cartCount,
+  fullName,
+  isAdmin,
+  pathname,
+}: {
+  cartCount: number
+  fullName?: string
+  isAdmin: boolean
+  pathname: string
+}) {
   return (
     <div className="flex items-center gap-1 px-3">
-      {/* `landing_nav_bar.dart:166-176` — the greeting is desktop-only (>=1024), and the fallback
-          string is literally 'User' when the profile row has no name. */}
-      <span className="hidden pr-4 font-body text-base text-primary lg:inline">
+      <span className="hidden pr-3 font-body text-base text-primary lg:inline truncate max-w-[180px]">
         Hi, {fullName ?? 'User'}
       </span>
 
-      {/* Payment history is a package-11 screen; the icon is here now because removing it would
-          change the bar's shape. It is inert until the route exists. */}
-      <NavIconButton href={ROUTES.paymentHistory} icon="receipt_long" label="Payment History" />
+      {isAdmin && (
+        <Link
+          href={ROUTES.admin}
+          className={clsx(
+            'hidden rounded px-2.5 py-1.5 font-body text-base transition-colors hover:bg-grey-100 lg:inline-block',
+            pathname.startsWith(ROUTES.admin)
+              ? 'font-semibold text-primary-400'
+              : 'font-normal text-on-surface',
+          )}
+        >
+          Admin
+          {pathname.startsWith(ROUTES.admin) && (
+            <span className="mx-auto mt-0.5 block h-0.5 w-5 rounded-[1px] bg-primary-400" aria-hidden />
+          )}
+        </Link>
+      )}
+
+      <NavIconButton
+        href={ROUTES.paymentHistory}
+        icon="receipt_long"
+        label="Payment History"
+        active={isRouteActive(pathname, ROUTES.paymentHistory)}
+      />
       <span className="w-1" aria-hidden />
-      <NavIconButton href={ROUTES.cart} icon="shopping_cart" label="Cart">
+      <NavIconButton
+        href={ROUTES.cart}
+        icon="shopping_cart"
+        label="Cart"
+        active={isRouteActive(pathname, ROUTES.cart)}
+      >
         {cartCount > 0 && <CartBadge count={cartCount} />}
       </NavIconButton>
       <span className="w-1" aria-hidden />
-      <NavIconButton href={ROUTES.profile} icon="person" label="Profile" />
+      <NavIconButton
+        href={ROUTES.profile}
+        icon="person"
+        label="Profile"
+        active={isRouteActive(pathname, ROUTES.profile)}
+      />
     </div>
   )
 }

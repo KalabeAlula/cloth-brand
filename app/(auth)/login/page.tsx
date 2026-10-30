@@ -51,15 +51,15 @@ export default async function LoginPage({ searchParams }: Props) {
             <AuthLink href={ROUTES.forgotPassword}>Forgot Password?</AuthLink>
           </div>
         }
-      >
-        <OrRule />
-        <GoogleButton label="Sign in with Google" next={next} />
-        <div className="flex justify-center">
-          <AuthLink href={`${ROUTES.register}?next=${encodeURIComponent(next)}`}>
-            Don&apos;t have an account?
-          </AuthLink>
-        </div>
-      </AuthForm>
+      />
+
+      <OrRule />
+      <GoogleButton label="Sign in with Google" next={next} />
+      <div className="mt-6 flex justify-center">
+        <AuthLink href={`${ROUTES.register}?next=${encodeURIComponent(next)}`}>
+          Don&apos;t have an account?
+        </AuthLink>
+      </div>
     </>
   )
 }

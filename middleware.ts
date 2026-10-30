@@ -16,6 +16,8 @@ const CASE_FIXES = new Map([
   ['/Products', '/products'],
   ['/About', '/about'],
   ['/Contact', '/contacts'],
+  ['/profile', '/account/profile'],
+  ['/payment-history', '/account/payment-history'],
 ])
 
 export default async function middleware(request: NextRequest) {
@@ -46,6 +48,8 @@ export const config = {
     '/Products',
     '/About',
     '/Contact',
+    '/profile',
+    '/payment-history',
     '/checkout',
     '/checkout/:path*',
     '/admin',

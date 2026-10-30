@@ -10,6 +10,20 @@ const nextConfig: NextConfig = {
       },
     ],
   },
+  async redirects() {
+    return [
+      {
+        source: '/profile',
+        destination: '/account/profile',
+        permanent: true,
+      },
+      {
+        source: '/payment-history',
+        destination: '/account/payment-history',
+        permanent: true,
+      },
+    ]
+  },
 };
 
 export default nextConfig;

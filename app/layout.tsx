@@ -20,8 +20,11 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={fontVariables}>
-      <body className="min-h-dvh bg-surface text-on-surface antialiased">
+    <html lang="en" className={fontVariables} suppressHydrationWarning>
+      <body
+        className="min-h-dvh bg-surface text-on-surface antialiased"
+        suppressHydrationWarning
+      >
         <a
           href="#main"
           className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-on-surface focus:px-3 focus:py-2 focus:text-surface"

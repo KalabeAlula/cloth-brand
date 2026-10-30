@@ -26,14 +26,23 @@ export function NavigationShell({
   children,
   cartCount = 0,
   fullName,
+  isAdmin = false,
+  signedIn,
 }: {
   children: React.ReactNode
   cartCount?: number
   fullName?: string
+  isAdmin?: boolean
+  signedIn?: boolean
 }) {
   return (
     <>
-      <LandingNavBar cartCount={cartCount} fullName={fullName} />
+      <LandingNavBar
+        cartCount={cartCount}
+        fullName={fullName}
+        isAdmin={isAdmin}
+        initialSignedIn={signedIn}
+      />
       <main id="main">{children}</main>
       <MobileBottomNavBar cartCount={cartCount} />
     </>

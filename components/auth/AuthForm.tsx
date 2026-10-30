@@ -90,7 +90,8 @@ export function AuthForm({
   }, [shown])
 
   return (
-    <form action={formAction as unknown as (formData: FormData) => void} className="flex flex-col gap-4">
+    <>
+      <form action={formAction as unknown as (formData: FormData) => void} className="flex flex-col gap-4">
       {next && <input type="hidden" name="next" value={next} />}
 
       {messageStyle === 'plate' && shown && (
@@ -133,8 +134,10 @@ export function AuthForm({
         </>
       )}
 
+      </form>
+
       {children}
-    </form>
+    </>
   )
 }
 

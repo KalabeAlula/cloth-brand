@@ -56,11 +56,11 @@ export default async function ResetPasswordPage() {
 
       {/* No `next` field here: resetPasswordAction always lands on the profile, and a reset is
           exactly the moment a stale ?next= from a two-hour-old tab should not be honoured. */}
-      <AuthForm action={resetPasswordAction} fields={FIELDS} submitLabel="Update Password">
-        <div className="mt-6 flex justify-center">
-          <AuthLink href={ROUTES.login}>Go to Login</AuthLink>
-        </div>
-      </AuthForm>
+      <AuthForm action={resetPasswordAction} fields={FIELDS} submitLabel="Update Password" />
+
+      <div className="mt-6 flex justify-center">
+        <AuthLink href={ROUTES.login}>Go to Login</AuthLink>
+      </div>
     </>
   )
 }

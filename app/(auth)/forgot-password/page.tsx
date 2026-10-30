@@ -22,11 +22,11 @@ export default function ForgotPasswordPage() {
         sub="Enter your email address and we'll send you a link to reset your password."
       />
 
-      <AuthForm action={forgotPasswordAction} fields={FIELDS} submitLabel="Send Reset Link">
-        <div className="mt-6 flex justify-center">
-          <AuthLink href={ROUTES.login}>Back to Login</AuthLink>
-        </div>
-      </AuthForm>
+      <AuthForm action={forgotPasswordAction} fields={FIELDS} submitLabel="Send Reset Link" />
+
+      <div className="mt-6 flex justify-center">
+        <AuthLink href={ROUTES.login}>Back to Login</AuthLink>
+      </div>
     </>
   )
 }

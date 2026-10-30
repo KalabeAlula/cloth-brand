@@ -101,15 +101,15 @@ export default async function RegisterPage({ searchParams }: Props) {
         next={next}
         messageStyle="text"
         errorColor="accent"
-      >
-        <OrRule />
-        <GoogleButton label="Sign up with Google" next={next} />
-        <div className="mt-6 flex justify-center">
-          <AuthLink href={`${ROUTES.login}?next=${encodeURIComponent(next)}`}>
-            Already have an account?
-          </AuthLink>
-        </div>
-      </AuthForm>
+      />
+
+      <OrRule />
+      <GoogleButton label="Sign up with Google" next={next} />
+      <div className="mt-6 flex justify-center">
+        <AuthLink href={`${ROUTES.login}?next=${encodeURIComponent(next)}`}>
+          Already have an account?
+        </AuthLink>
+      </div>
     </>
   )
 }
